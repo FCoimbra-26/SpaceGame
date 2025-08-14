@@ -44,13 +44,15 @@ class SpaceGame:
             print(f"Erro ao carregar assets: {e}")
             self.background_image = None
 
-        # MODIFICADO: Melhorias no menu e no game over
+        #Melhorias no menu e no game over
         self.selected_option = 0
         self.menu_options = ["1 Jogador", "2 Jogadores Coop", "2 Jogadores Versus", "Sair"]
         self.input_active = False
         self.player_name = ""
         self.final_score = 0
-
+        #Variáveis para controlar a pontuação por tempo
+        self.time_score_timer = 0
+        self.time_score_interval = FPS  # Pontua a cada segundo (FPS = 60 frames)
         self.reset_game()
 
     def reset_game(self):
@@ -63,10 +65,12 @@ class SpaceGame:
         self.enemy_spawn_interval = max(20, 80 - self.level * 5)
         self.game_over = False
 
-        # NOVO: Resetar variáveis de input para o game over
+        #Resetar variáveis de input para o game over
         self.input_active = False
         self.player_name = ""
         self.final_score = 0
+        #Reseta o timer de pontuação por tempo
+        self.time_score_timer = 0
 
         self.init_players()
 
@@ -202,21 +206,29 @@ class SpaceGame:
                     self.score[bullet.owner] += 10
         self.bullets = [b for b in self.bullets if not b.dead]
 
+        # Loop de colisão para os jogadores (sem a lógica de tempo aqui dentro)
         for idx, player in enumerate(self.players):
             if not player.dead:
                 for enemy in self.enemies:
                     if not enemy.dead and player.rect.colliderect(enemy.rect):
                         player.dead = True
 
-        # MODIFICADO: Lógica de Game Over
+        # --- CÓDIGO MOVIDO PARA CÁ ---
+        # Adiciona pontos por tempo de sobrevivência (AGORA NO LOCAL CORRETO)
+        self.time_score_timer += 1
+        if self.time_score_timer >= self.time_score_interval:
+            self.time_score_timer = 0  # Reseta o timer
+            for i, player in enumerate(self.players):
+                if not player.dead:
+                    self.score[i] += 5  # Adiciona 5 pontos de bônus por segundo
+
+        # Lógica de Game Over (continua como estava)
         if all([p.dead for p in self.players]):
             self.game_over = True
-            # Salva a pontuação total (coop) ou a do vencedor (versus)
             if self.mode == "coop":
                 self.final_score = sum(self.score)
-            else:  # versus
+            else:
                 self.final_score = max(self.score)
-            # Ativa a caixa de input para nome do jogador
             self.input_active = True
         else:
             if sum(self.score) > self.level * 200:
@@ -290,7 +302,7 @@ class SpaceGame:
 
             self.handle_gameover_events()
 
-    # NOVO: Função para lidar com eventos na tela de game over (input e saída)
+    #Função para lidar com eventos na tela de game over (input e saída)
     def handle_gameover_events(self):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
